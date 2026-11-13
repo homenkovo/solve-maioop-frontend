@@ -1,0 +1,18 @@
+import { Button } from "antd";
+import { useNavigate, useParams } from "react-router";
+import { Routings } from "../../../shared/routing/routings";
+
+export default () => {
+  const navigation = useNavigate();
+  const { uid } = useParams();
+
+  return (
+    <>
+      <h2>View {uid}</h2>
+      <footer>
+        <Button onClick={() => navigation(Routings.shop.list.toNavigate())}>Back</Button>
+      </footer>
+    </>
+  );
+};
+
