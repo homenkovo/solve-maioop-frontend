@@ -1,21 +1,18 @@
-import { Button } from 'antd';
+import { Button, Flex } from 'antd';
 import { EyeOutlined, PlusOutlined, EditOutlined } from '@ant-design/icons';
 import { Routings } from '../../../shared/routing/routings'
 import { useNavigate } from 'react-router';
+
+import { ShopsTable } from '../../../components/ShopsTable.tsx';
 
 export default () => {
   const navigate = useNavigate();
 
   return (
-    <>
-      <Button icon={<PlusOutlined />} onClick={() => navigate(Routings.shop.create.toNavigate())}>Create</Button>
-      <ol>
-        <li value="1">
-          <Button icon={<EyeOutlined />} onClick={() => navigate(Routings.shop.view.toNavigate(1))}>View</Button>
-          <Button icon={<EditOutlined />} onClick={() => navigate(Routings.shop.edit.toNavigate(1))}>Edit</Button>
-        </li>
-      </ol>
-    </>
+    <Flex vertical gap="middle" align="start">
+      <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(Routings.shop.create.toNavigate())}>Create</Button>
+      <ShopsTable />
+    </Flex>
   );
 };
 
