@@ -13,6 +13,7 @@ export const customInstance = <T>(
     const promise = AXIOS_INSTANCE({
         ...config,
         url,
+        data: config.body, // ?? config.data,
         signal: controller.signal,
     }).then(({ data }) => data);
 

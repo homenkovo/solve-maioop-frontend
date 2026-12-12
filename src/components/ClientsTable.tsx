@@ -1,20 +1,62 @@
+
 import React from 'react';
-import { Table, Tag, Alert, Button, Typography, Space } from 'antd';
+import {
+  Table,
+  Alert,
+  Button,
+  Typography,
+  Space,
+  Popconfirm,
+} from 'antd';
+
 import { useNavigate } from 'react-router';
-import { EyeOutlined, EditOutlined } from '@ant-design/icons';
+import { useQueryClient } from '@tanstack/react-query';
+
+import {
+  EyeOutlined,
+  EditOutlined,
+  DeleteOutlined,
+} from '@ant-design/icons';
+
 import type { TableProps } from 'antd';
-import { ClientDto } from '../api/model';
-import { useGetApiClients } from '../api/generated/clients/clients';
+import type { ClientResponseDto } from '../api/model';
+
+import {
+  useGetApiClients,
+  useDeleteApiClientsId,
+  getGetApiClientsQueryKey,
+} from '../api/generated/clients/clients';
+
 import { Routings } from '../shared/routing/routings';
 
 const { Title } = Typography;
 
 export const ClientsTable: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const { data: clients, isLoading, isError, error } = useGetApiClients();
+  const {
+    data: clients,
+    isLoading,
+    isError,
+    error,
+  } = useGetApiClients();
 
-  const columns: TableProps<ClientDto>['columns'] = [
+  const deleteMutation = useDeleteApiClientsId();
+
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteMutation.mutateAsync({ id });
+
+      await queryClient.invalidateQueries({
+        queryKey: getGetApiClientsQueryKey(),
+      });
+    } catch {
+      // Ошибка отображается через deleteMutation.isError.
+    }
+  };
+
+  const columns: TableProps<ClientResponseDto>['columns'] = [
     {
       title: 'ID',
       dataIndex: 'id',
@@ -22,12 +64,12 @@ export const ClientsTable: React.FC = () => {
       width: 80,
     },
     {
-      title: 'First Name',
+      title: 'First name',
       dataIndex: 'firstName',
       key: 'firstName',
     },
     {
-      title: 'Last Name',
+      title: 'Last name',
       dataIndex: 'lastName',
       key: 'lastName',
     },
@@ -35,6 +77,7 @@ export const ClientsTable: React.FC = () => {
       title: 'Patronymic',
       dataIndex: 'patronymic',
       key: 'patronymic',
+      render: (value: string | null) => value || '—',
     },
     {
       title: 'Birthday',
@@ -44,20 +87,56 @@ export const ClientsTable: React.FC = () => {
     {
       title: 'Actions',
       key: 'actions',
-      render: (_, record) => (
-        <Space>
-          <Button icon={<EyeOutlined />} onClick={() => navigate(Routings.client.view.toNavigate(record.id!))}/>
-          <Button icon={<EditOutlined />} onClick={() => navigate(Routings.client.edit.toNavigate(record.id!))}/>
-        </Space>
-      ),
+      render: (_, record) => {
+        const id = Number(record.id);
+
+        return (
+          <Space>
+            <Button
+              icon={<EyeOutlined />}
+              onClick={() =>
+                navigate(Routings.client.view.toNavigate(String(id)))
+              }
+            />
+
+            <Button
+              icon={<EditOutlined />}
+              onClick={() =>
+                navigate(Routings.client.edit.toNavigate(String(id)))
+              }
+            />
+
+            <Popconfirm
+              title="Delete client"
+              description={`Are you sure you want to delete "${record.firstName} ${record.lastName}"?`}
+              okText="Delete"
+              cancelText="Cancel"
+              okButtonProps={{
+                danger: true,
+                loading:
+                  deleteMutation.isPending &&
+                  deleteMutation.variables?.id === id,
+              }}
+              onConfirm={() => handleDelete(id)}
+            >
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+              />
+            </Popconfirm>
+          </Space>
+        );
+      },
     },
   ];
 
   if (isError) {
     return (
       <Alert
-        message="Cannot load data"
-        description={error?.message || 'Unknown'}
+        message="Cannot load clients"
+        description={
+          error instanceof Error ? error.message : 'Unknown error'
+        }
         type="error"
         showIcon
       />
@@ -67,7 +146,23 @@ export const ClientsTable: React.FC = () => {
   return (
     <div style={{ padding: 24 }}>
       <Title level={3}>Clients</Title>
-      <Table<ClientDto>
+
+      {deleteMutation.isError && (
+        <Alert
+          message="Cannot delete client"
+          description={
+            deleteMutation.error instanceof Error
+              ? deleteMutation.error.message
+              : 'Unknown error'
+          }
+          type="error"
+          showIcon
+          closable
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
+      <Table<ClientResponseDto>
         rowKey="id"
         columns={columns}
         dataSource={clients}
@@ -77,4 +172,3 @@ export const ClientsTable: React.FC = () => {
     </div>
   );
 };
-
